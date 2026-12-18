@@ -18,34 +18,41 @@ def scrape_content():
     from selenium.webdriver.firefox.service import Service
     from selenium.webdriver.firefox.options import Options
     from webdriver_manager.firefox import GeckoDriverManager
+    
+    # Initialize the driver based on the operating system
     if platform == "linux" or platform == "linux2":
-        # linux
-        # https://askubuntu.com/questions/1399383/how-to-install-firefox-as-a-traditional-deb-package-without-snap-in-ubuntu-22
         options = Options()
         options.add_argument('--headless')
-        # browser = webdriver.Firefox(service=Service(GeckoDriverManager().install()),options=options)
-        # browser = webdriver.Firefox(executable_path=GeckoDriverManager().install(),options=options)
-        browser = webdriver.Firefox(service=Service(GeckoDriverManager().install()),options=options)
+        browser = webdriver.Firefox(service=Service(GeckoDriverManager().install()), options=options)
     elif platform == "win32":
-        # Windows...
         fireFoxOptions = webdriver.FirefoxOptions()
         fireFoxOptions.headless = True
         browser = webdriver.Firefox(options=fireFoxOptions)
     else:
+        print("Operating system not supported for scraping.")
         return ("")
     
-    browser.implicitly_wait(5)
+    browser.implicitly_wait(10)
     browser.get(city_news_url)
+    
+    prediction = ""
     try:
-        prediction = browser.find_element(By.CLASS_NAME,"float-box").text
-    except:
+        # Locate the main container class and extract the full text content,
+        # which should now include the full descriptive sentence in the new HTML structure.
+        prediction_element = browser.find_element(By.CLASS_NAME, "float-box")
+        prediction = prediction_element.text
+    except Exception as e:
+        # Handle cases where the element isn't found or an error occurs during extraction
+        print(f"Error extracting prediction text: {e}")
         prediction = ""
+        
     browser.quit()
 
-    # Check if prediction is valid
+    # Check if prediction is valid (non-empty)
     if len(prediction) == 0:
-        return(False,[])
+        return(False, [])
 
+    # --- Rest of the logic remains the same ---
     tomorrow = tomrorowDate("%B %d, %Y")
     if tomorrow in prediction:
 
@@ -62,10 +69,12 @@ def scrape_content():
             centSplit = prediction.split("cent(s)")
             amount = centSplit[0].strip()
 
-        price = re.findall("(?<=average of).*(?=cent)",prediction)[0].replace(" ","")
+        price = re.findall("(?<=average of).*(?=cent)", prediction)[0].replace(" ","")
         return (True, [direction, amount, price])
     else:
-        return(False,[])
+        return(False, [])
+
+# Note: Ensure 'tomrorowDate' is defined in your script for this function to execute successfully.
 
 def get_enpro_api():
     # Check City
@@ -121,8 +130,16 @@ def lastCheck(date_string):
         return (False)
 
 def getPrediction():
-    # return(scrape_content())
-    return(get_enpro_api())
+    # Step 1: Try the En-Pro API first
+    api_result = get_enpro_api()
+    
+    # Check if the API call was successful and returned data
+    # api_result is expected to be (True/False, [data] or [])
+    if api_result[0] and api_result[1]:
+        return api_result
+    
+    # Step 2: If API returns False or no data, fall back to scraping
+    return scrape_content()
 
 if __name__ == "__main__":
     print(getPrediction())

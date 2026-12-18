@@ -110,7 +110,7 @@ def hourisbetween(start, end):
 
 @scheduler.task('interval', id='do_test', minutes=60, misfire_grace_time=900)
 @app.route('/update')
-def getGasPrediction():
+def getGasPrediction(force="False"):
     # print(datetime.datetime.now(timezone("EST")))
     try:
         force = request.args.get('force', 'False') # Use default value
@@ -235,7 +235,13 @@ def sendSMS_job(force=False, number=None, mark_sent=True):
         logging.info("Starting SMS broadcast job execution.")
         try:
             # Call the route function to generate the message content
-            message = sendPrediction()
+            raw_message = sendPrediction()
+
+            if isinstance(raw_message, Response):
+                message = raw_message.get_data(as_text=True)
+            else:
+                message = raw_message
+
             if isinstance(message, tuple): # Check if sendPrediction returned an error response
                 logging.error("Could not retrieve prediction message for SMS.")
                 return "Failed: Prediction unavailable"
@@ -285,7 +291,8 @@ def sendSMS_job(force=False, number=None, mark_sent=True):
             if mark_sent:
                 try:
                     with open("gasPredictionMessage.txt", "w") as f:
-                        f.write(message)
+                        # Ensure the content is saved as a string
+                        f.write(str(message))
                 except Exception as e:
                     logging.error(f"Failed to write to gasPredictionMessage.txt: {e}")
                     
@@ -297,7 +304,6 @@ def sendSMS_job(force=False, number=None, mark_sent=True):
     else:
         logging.info("SMS broadcast skipped: Outside scheduled time window.")
         return ""
-
 
 @scheduler.task('interval', id='send_gas_SMS', minutes=130, misfire_grace_time=900)
 def scheduled_sendSMS():
