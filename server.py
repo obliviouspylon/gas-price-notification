@@ -122,14 +122,14 @@ def getGasPrediction(force="False"):
         logging.info("Triggering prediction update job.")
         try:
             result = gasWizard.getPrediction()
-            if result and result[0]:
-                jsonController.savePrediction("GasWizard", result[1][0], result[1][1], result[1][2])
+            logging.info(f"New GasWizard prediction received: {result[1]}")
+            jsonController.savePrediction("GasWizard", result[1][0], result[1][1], result[1][2])
         except Exception as e:
             logging.error(f"Error updating GasWizard prediction: {e}")
         try:
             result = Enpro680.getPrediction()
-            if result and result[0]:
-                jsonController.savePrediction("EnPro", result[1][0], result[1][1], result[1][2])
+            logging.info(f"New Enpro680 prediction received: {result[1]}")
+            jsonController.savePrediction("EnPro", result[1][0], result[1][1], result[1][2])
         except Exception as e:
             logging.error(f"Error updating EnPro680 prediction: {e}")
         return("Prediction Updated")
