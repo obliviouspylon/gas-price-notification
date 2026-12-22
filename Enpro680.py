@@ -8,30 +8,54 @@ import sys
 import re
 from sys import platform
 import requests
+import os
+import subprocess
+from sys import platform
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.firefox.service import Service
+from selenium.webdriver.firefox.options import Options
+from webdriver_manager.firefox import GeckoDriverManager
+
+def get_firefox_service(local_driver_path):
+    if os.path.isfile(local_driver_path):
+        try:
+            result = subprocess.run(
+                [local_driver_path, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if result.returncode == 0:
+                print(f"Using local geckodriver: {result.stdout.strip()}")
+                return Service(local_driver_path)
+            print(f"Local geckodriver check failed (code {result.returncode}); falling back.")
+        except OSError as exc:
+            # Catches Exec format error (Errno 8), missing permissions, etc.
+            print(f"Local geckodriver error ({exc}); falling back.")
+
+    return Service(GeckoDriverManager().install())
 
 def scrape_content():
     city_news_url = "https://toronto.citynews.ca/toronto-gta-gas-prices/"
-    sys.path.append('./driver')
+    # sys.path.append('./driver')
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    local_driver = os.path.join(base_dir, "driver", "geckodriver")
 
-    from selenium import webdriver
-    from selenium.webdriver.common.by import By
-    from selenium.webdriver.firefox.service import Service
-    from selenium.webdriver.firefox.options import Options
-    from webdriver_manager.firefox import GeckoDriverManager
-    
     # Initialize the driver based on the operating system
-    if platform == "linux" or platform == "linux2":
+    if platform in ("linux", "linux2"):
         options = Options()
-        options.add_argument('--headless')
-        browser = webdriver.Firefox(service=Service(GeckoDriverManager().install()), options=options)
+        options.add_argument("--headless")
+        service = get_firefox_service(local_driver)
+        browser = webdriver.Firefox(service=service, options=options)
     elif platform == "win32":
         fireFoxOptions = webdriver.FirefoxOptions()
-        fireFoxOptions.headless = True
+        fireFoxOptions.add_argument("--headless")
         browser = webdriver.Firefox(options=fireFoxOptions)
     else:
         print("Operating system not supported for scraping.")
-        return ("")
-    
+        raise SystemExit(1)
+
     browser.implicitly_wait(10)
     browser.get(city_news_url)
     
