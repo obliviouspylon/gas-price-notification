@@ -2,6 +2,11 @@ FROM python:3.12
 
 WORKDIR /app
 
+# Install Firefox ESR for headless Selenium automation
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    firefox-esr \
+    && rm -rf /var/lib/apt/lists/*
+    
 # Copy requirements.txt into the container
 COPY requirements.txt .
 
